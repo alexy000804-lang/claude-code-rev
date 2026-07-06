@@ -3,10 +3,11 @@ import memoize from 'lodash-es/memoize.js'
 import { release as osRelease } from 'os'
 import { getFsImplementation } from './fsOperations.js'
 import { logError } from './log.js'
+import { isAndroid as detectAndroid, isTermux as detectTermux } from './android/androidDetector.js'
 
-export type Platform = 'macos' | 'windows' | 'wsl' | 'linux' | 'unknown'
+export type Platform = 'macos' | 'windows' | 'wsl' | 'linux' | 'android' | 'termux' | 'unknown'
 
-export const SUPPORTED_PLATFORMS: Platform[] = ['macos', 'wsl']
+export const SUPPORTED_PLATFORMS: Platform[] = ['macos', 'wsl', 'android', 'termux']
 
 export const getPlatform = memoize((): Platform => {
   try {
@@ -19,7 +20,14 @@ export const getPlatform = memoize((): Platform => {
     }
 
     if (process.platform === 'linux') {
-      // Check if running in WSL (Windows Subsystem for Linux)
+      if (detectTermux()) {
+        return 'termux'
+      }
+
+      if (detectAndroid()) {
+        return 'android'
+      }
+
       try {
         const procVersion = getFsImplementation().readFileSync(
           '/proc/version',
@@ -32,15 +40,20 @@ export const getPlatform = memoize((): Platform => {
           return 'wsl'
         }
       } catch (error) {
-        // Error reading /proc/version, assume regular Linux
         logError(error)
       }
 
-      // Regular Linux
       return 'linux'
     }
 
-    // Unknown platform
+    if (detectTermux()) {
+      return 'termux'
+    }
+
+    if (detectAndroid()) {
+      return 'android'
+    }
+
     return 'unknown'
   } catch (error) {
     logError(error)
