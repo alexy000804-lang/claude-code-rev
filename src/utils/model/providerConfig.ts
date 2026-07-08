@@ -13,6 +13,7 @@ export type ConfiguredProviderType =
   | 'openai-compatible'
   | 'github-models'
   | 'github-copilot'
+  | 'ollama'
 
 export type ConfiguredProvider = {
   type?: ConfiguredProviderType
@@ -53,6 +54,7 @@ type BuiltinProviderId =
   | 'foundry'
   | 'github-models'
   | 'github-copilot'
+  | 'ollama'
 
 const BUILTIN_PROVIDER_NAMES: Record<BuiltinProviderId, string> = {
   firstParty: 'Anthropic',
@@ -61,6 +63,7 @@ const BUILTIN_PROVIDER_NAMES: Record<BuiltinProviderId, string> = {
   foundry: 'Azure AI Foundry',
   'github-models': 'GitHub Models',
   'github-copilot': 'GitHub Copilot',
+  ollama: 'Ollama (Local)',
 }
 
 const BUILTIN_PROVIDER_IDS = new Set<BuiltinProviderId>([
@@ -70,10 +73,12 @@ const BUILTIN_PROVIDER_IDS = new Set<BuiltinProviderId>([
   'foundry',
   'github-models',
   'github-copilot',
+  'ollama',
 ])
 
 const BUILTIN_PROVIDER_ORDER: BuiltinProviderId[] = [
   'firstParty',
+  'ollama',
   'github-copilot',
   'github-models',
   'bedrock',
@@ -82,7 +87,7 @@ const BUILTIN_PROVIDER_ORDER: BuiltinProviderId[] = [
 ]
 
 const BUILTIN_PROVIDER_CONFIGS: Record<
-  'github-models' | 'github-copilot',
+  'github-models' | 'github-copilot' | 'ollama',
   Pick<
     ActiveProviderConfig,
     'type' | 'baseURL' | 'authTokenEnv' | 'defaultModel' | 'models' | 'smallFastModel'
@@ -114,6 +119,13 @@ const BUILTIN_PROVIDER_CONFIGS: Record<
       'claude-opus-4.5',
       'claude-sonnet-4',
     ],
+  },
+  ollama: {
+    type: 'ollama',
+    baseURL: 'http://localhost:11434',
+    defaultModel: 'llama3.2',
+    smallFastModel: 'llama3.2:1b',
+    models: [],
   },
 }
 
@@ -191,6 +203,17 @@ function getBuiltinProviderConfig(id: BuiltinProviderId): ActiveProviderConfig {
       baseURL: process.env.ANTHROPIC_FOUNDRY_BASE_URL,
       apiKeyEnv: 'ANTHROPIC_FOUNDRY_API_KEY',
       resource: process.env.ANTHROPIC_FOUNDRY_RESOURCE,
+      isCustom: false,
+    }
+  }
+
+  if (id === 'ollama') {
+    const config = BUILTIN_PROVIDER_CONFIGS.ollama
+    return {
+      id,
+      name: BUILTIN_PROVIDER_NAMES.ollama,
+      ...config,
+      baseURL: process.env.OLLAMA_BASE_URL ?? config.baseURL,
       isCustom: false,
     }
   }

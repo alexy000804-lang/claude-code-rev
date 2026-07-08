@@ -1,0 +1,28 @@
+// Top-level build file
+buildscript {
+    ext {
+        compile_sdk = 34
+        min_sdk = 24
+        target_sdk = 34
+        version_code = 1
+        version_name = "1.0.0"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.2.0'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

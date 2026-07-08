@@ -6,7 +6,7 @@ import {
   isOpenAICompatibleProviderType,
 } from './providerConfig.js'
 
-export type APIProvider = 'firstParty' | 'bedrock' | 'vertex' | 'foundry'
+export type APIProvider = 'firstParty' | 'bedrock' | 'vertex' | 'foundry' | 'ollama'
 
 function getConfiguredBuiltInProvider(): APIProvider | undefined {
   const providerConfig = getActiveProviderConfig() as
@@ -21,7 +21,8 @@ function getConfiguredBuiltInProvider(): APIProvider | undefined {
 
   return configuredProvider === 'bedrock' ||
     configuredProvider === 'vertex' ||
-    configuredProvider === 'foundry'
+    configuredProvider === 'foundry' ||
+    configuredProvider === 'ollama'
     ? configuredProvider
     : undefined
 }

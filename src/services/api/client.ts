@@ -2,6 +2,7 @@ import Anthropic, { type ClientOptions } from '@anthropic-ai/sdk'
 import { randomUUID } from 'crypto'
 import type { GoogleAuth } from 'google-auth-library'
 import { createOpenAICompatibleClient } from 'src/services/api/openaiCompatibleClient.js'
+import { createOllamaClient } from 'src/services/api/ollamaClient.js'
 import {
   checkAndRefreshOAuthTokenIfNeeded,
   getAnthropicApiKey,
@@ -100,6 +101,10 @@ function isOpenAICompatibleProviderType(providerType: string | undefined): boole
   )
 }
 
+function isOllamaProviderType(providerType: string | undefined): boolean {
+  return providerType === 'ollama'
+}
+
 export async function getAnthropicClient({
   apiKey,
   maxRetries,
@@ -188,6 +193,18 @@ export async function getAnthropicClient({
         fetch: resolvedFetch,
       }),
     } as any) as Anthropic
+  }
+
+  if (isOllamaProviderType(activeProvider.type)) {
+    return createOllamaClient({
+      baseURL: activeProvider.baseURL,
+      defaultHeaders,
+      timeout: ARGS.timeout,
+      fetchOptions: ARGS.fetchOptions,
+      ...(resolvedFetch && {
+        fetch: resolvedFetch,
+      }),
+    }) as unknown as Anthropic
   }
   if (apiProvider === 'bedrock') {
     const { AnthropicBedrock } = await import('@anthropic-ai/bedrock-sdk')

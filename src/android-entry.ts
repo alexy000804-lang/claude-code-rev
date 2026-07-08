@@ -13,12 +13,17 @@ import {
   getAndroidCpuInfo
 } from './utils/android/androidUtils.js'
 import { selfImprover } from './utils/android/selfImprover.js'
+import {
+  getOllamaStatus,
+  getOllamaInstallInstructions,
+  isOllamaInstalled,
+} from './utils/ollama.js'
 import { join } from 'path'
 import { existsSync, mkdirSync } from 'fs'
 import chalk from 'chalk'
 import pkg from '../package.json'
 
-function printAndroidBanner(): void {
+async function printAndroidBanner(): Promise<void> {
   const info = getAndroidInfo()
   
   console.log(chalk.green('╔══════════════════════════════════════════════════════════╗'))
@@ -62,6 +67,19 @@ function printAndroidBanner(): void {
   const networkInfo = getAndroidNetworkInfo()
   console.log(chalk.blue(`Network: ${networkInfo.isConnected ? 'Connected' : 'Disconnected'}${networkInfo.networkType ? ` (${networkInfo.networkType})` : ''}`))
   
+  console.log('')
+  
+  const ollamaStatus = await getOllamaStatus()
+  if (ollamaStatus.installed) {
+    const statusColor = ollamaStatus.running ? chalk.green : chalk.yellow
+    console.log(statusColor(`Ollama: ${ollamaStatus.running ? 'Running' : 'Installed'} (${ollamaStatus.modelCount} models)`))
+    if (ollamaStatus.version) {
+      console.log(chalk.blue(`  Version: ${ollamaStatus.version}`))
+    }
+  } else {
+    console.log(chalk.yellow('Ollama: Not installed (local AI support available)'))
+    console.log(chalk.dim('  Run /ollama install for setup instructions'))
+  }
   console.log('')
   
   if (info.availableTools.length > 0) {
@@ -137,7 +155,7 @@ async function runAndroidMain(): Promise<void> {
   }
   
   if (args.includes('--info') || args.includes('-i')) {
-    printAndroidInfo()
+    await printAndroidInfo()
     return
   }
   
@@ -146,10 +164,15 @@ async function runAndroidMain(): Promise<void> {
     return
   }
   
+  if (args.includes('--ollama-setup')) {
+    printOllamaSetup()
+    return
+  }
+  
   setupAndroidDirectories()
   setupAndroidEnvironment()
   
-  printAndroidBanner()
+  await printAndroidBanner()
   
   try {
     const { main: cliMain } = await import('./main.js')
@@ -182,6 +205,7 @@ function printAndroidHelp(): void {
   console.log('  --android         Force Android mode')
   console.log('  --info, -i        Show detailed Android device info')
   console.log('  --self-improve, -s Show self-improvement statistics')
+  console.log('  --ollama-setup    Show Ollama setup instructions')
   console.log('')
   console.log(chalk.yellow('General options:'))
   console.log('  --version, -v     Show version')
@@ -193,10 +217,11 @@ function printAndroidHelp(): void {
   console.log('  claude "Write a hello world in Python"')
   console.log('  claude --model claude-3-haiku-20240307')
   console.log('  claude --info')
+  console.log('  claude --ollama-setup')
   console.log('')
 }
 
-function printAndroidInfo(): void {
+async function printAndroidInfo(): Promise<void> {
   const info = getAndroidInfo()
   
   console.log(chalk.green('Detailed Android Device Information'))
@@ -252,6 +277,17 @@ function printAndroidInfo(): void {
   console.log(`  IP Address: ${networkInfo.ipAddress || 'Unknown'}`)
   console.log('')
   
+  const ollamaStatus = await getOllamaStatus()
+  console.log(chalk.blue('Local AI (Ollama):'))
+  console.log(`  Installed: ${ollamaStatus.installed ? 'Yes' : 'No'}`)
+  console.log(`  Running: ${ollamaStatus.running ? 'Yes' : 'No'}`)
+  if (ollamaStatus.version) {
+    console.log(`  Version: ${ollamaStatus.version}`)
+  }
+  console.log(`  Base URL: ${ollamaStatus.baseUrl}`)
+  console.log(`  Models: ${ollamaStatus.modelCount}`)
+  console.log('')
+  
   console.log(chalk.blue('Available Tools:'))
   if (info.availableTools.length > 0) {
     console.log(`  ${info.availableTools.join(', ')}`)
@@ -264,6 +300,31 @@ function printAndroidInfo(): void {
   console.log(`  Home: ${getAndroidHomeDir()}`)
   console.log(`  Claude: ${getAndroidClaudeDir()}`)
   console.log(`  Projects: ${getAndroidProjectsDir()}`)
+}
+
+function printOllamaSetup(): void {
+  console.log(chalk.green('Ollama Setup for Android'))
+  console.log('=========================')
+  console.log('')
+  console.log(chalk.yellow('Ollama enables fully local AI on your device.'))
+  console.log('')
+  
+  const instructions = getOllamaInstallInstructions()
+  instructions.forEach(line => console.log(line))
+  
+  console.log('')
+  console.log(chalk.green('After installing Ollama:'))
+  console.log('  1. Start Ollama: ollama serve &')
+  console.log('  2. Pull a model: ollama pull llama3.2')
+  console.log('  3. In Claude Code: /ollama use')
+  console.log('  4. Then: /model llama3.2')
+  console.log('')
+  console.log(chalk.cyan('For Termux users:'))
+  console.log('  Use /ollama status - Check Ollama status')
+  console.log('  Use /ollama list - List installed models')
+  console.log('  Use /ollama pull <model> - Download a model')
+  console.log('  Use /ollama recommend - See recommended models')
+  console.log('')
 }
 
 function printSelfImprovementInfo(): void {
