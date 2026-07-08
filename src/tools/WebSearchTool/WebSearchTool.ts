@@ -169,12 +169,10 @@ export const WebSearchTool = buildTool({
     const provider = getAPIProvider()
     const model = getMainLoopModel()
 
-    // Enable for firstParty
     if (provider === 'firstParty') {
       return true
     }
 
-    // Enable for Vertex AI with supported models (Claude 4.0+)
     if (provider === 'vertex') {
       const supportsWebSearch =
         model.includes('claude-opus-4') ||
@@ -184,12 +182,15 @@ export const WebSearchTool = buildTool({
       return supportsWebSearch
     }
 
-    // Foundry only ships models that already support Web Search
     if (provider === 'foundry') {
       return true
     }
 
-    return false
+    if (provider === 'bedrock') {
+      return true
+    }
+
+    return true
   },
   get inputSchema(): InputSchema {
     return inputSchema()
