@@ -16,3 +16,19 @@ coverage/
 .claude/
 .idea/
 .vscode/
+
+# Android build outputs
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/gradle/wrapper/gradle-wrapper.jar
+
+# Built APK
+*.apk
+claude-code.apk
+
+# Android assets (built from source)
+android/app/src/main/assets/*.tar.gz
+android/app/src/main/assets/*.js
+android/app/src/main/assets/bootstrap.sh
