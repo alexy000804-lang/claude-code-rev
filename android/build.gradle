@@ -1,0 +1,27 @@
+// Root build file
+buildscript {
+    ext {
+        kotlin_version = '1.9.10'
+        compile_sdk = 34
+        min_sdk = 24
+        target_sdk = 34
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.5.2'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}
