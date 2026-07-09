@@ -1,98 +1,133 @@
 package com.claudecode.localai;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.os.Bundle;
-import android.view.ViewGroup;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.Toast;
-import android.widget.FrameLayout;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.claudecode.localai.modules.ModuleManager;
 
 public class MainActivity extends Activity {
-
-    private WebView webView;
-    private LocalAIServer server;
+    private LinearLayout tabContent;
+    private LinearLayout tabBar;
+    private int currentTab = 0;
+    private ChatView chatView;
+    private ModelsView modelsView;
+    private SettingsView settingsView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Create WebView programmatically
-        FrameLayout layout = new FrameLayout(this);
-        layout.setLayoutParams(new ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT));
+        ModuleManager.getInstance(this);
 
-        webView = new WebView(this);
-        webView.setLayoutParams(new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT));
-        layout.addView(webView);
+        LinearLayout mainLayout = new LinearLayout(this);
+        mainLayout.setOrientation(LinearLayout.VERTICAL);
+        mainLayout.setBackgroundColor(0xFF0F0F1A);
+        mainLayout.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.MATCH_PARENT
+        ));
 
-        setContentView(layout);
-        setupWebView();
+        tabBar = new LinearLayout(this);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setBackgroundColor(0xFF1A1A2E);
+        tabBar.setPadding(0, 8, 0, 8);
+        LinearLayout.LayoutParams tabBarParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        tabBar.setLayoutParams(tabBarParams);
 
-        // Start local server
-        server = new LocalAIServer(this);
-        server.start();
+        String[] tabNames = {"💬 Chat", "📦 Models", "⚙️ Settings"};
+        for (int i = 0; i < tabNames.length; i++) {
+            Button tabBtn = new Button(this);
+            tabBtn.setText(tabNames[i]);
+            tabBtn.setTextSize(12);
+            tabBtn.setTextColor(i == 0 ? 0xFF0F0F0F : 0xFFFFFFFF);
+            tabBtn.setBackgroundColor(i == 0 ? 0xFF00D4FF : 0x00000000);
+            tabBtn.setOnClickListener(new TabButtonClickListener(this, i));
+            LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1
+            );
+            tabBtn.setPadding(8, 12, 8, 12);
+            tabBtn.setLayoutParams(btnParams);
+            tabBar.addView(tabBtn);
+        }
 
-        // Load the GUI
-        webView.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                webView.loadUrl("http://localhost:" + server.getPort());
-            }
-        }, 1000);
+        tabContent = new LinearLayout(this);
+        tabContent.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            0,
+            1
+        );
+        tabContent.setLayoutParams(contentParams);
+
+        mainLayout.addView(tabBar);
+        mainLayout.addView(tabContent);
+
+        setContentView(mainLayout);
+
+        chatView = new ChatView(this);
+        modelsView = new ModelsView(this);
+        settingsView = new SettingsView(this);
+
+        switchTab(0);
     }
 
-    private void setupWebView() {
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setBuiltInZoomControls(true);
-        settings.setDisplayZoomControls(false);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+    void switchTab(int index) {
+        currentTab = index;
+        tabContent.removeAllViews();
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-            }
+        switch (index) {
+            case 0:
+                tabContent.addView(chatView.getView());
+                break;
+            case 1:
+                tabContent.addView(modelsView.getView());
+                modelsView.refresh();
+                break;
+            case 2:
+                tabContent.addView(settingsView.getView());
+                break;
+        }
 
-            @Override
-            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                Toast.makeText(MainActivity.this, "Error: " + description, Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        webView.setWebChromeClient(new WebChromeClient());
+        updateTabButtons(index);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+    private void updateTabButtons(int activeIndex) {
+        for (int i = 0; i < tabBar.getChildCount(); i++) {
+            Button btn = (Button) tabBar.getChildAt(i);
+            btn.setBackgroundColor(i == activeIndex ? 0xFF00D4FF : 0x00000000);
+            btn.setTextColor(i == activeIndex ? 0xFF0F0F0F : 0xFFFFFFFF);
         }
     }
 
     @Override
     protected void onDestroy() {
-        if (server != null) {
-            server.stop();
-        }
-        if (webView != null) {
-            webView.destroy();
-        }
+        ModuleManager.getInstance(this).shutdownAll();
         super.onDestroy();
+    }
+
+    static class TabButtonClickListener implements View.OnClickListener {
+        private MainActivity activity;
+        private int index;
+
+        TabButtonClickListener(MainActivity activity, int index) {
+            this.activity = activity;
+            this.index = index;
+        }
+
+        @Override
+        public void onClick(View v) {
+            activity.switchTab(index);
+        }
     }
 }

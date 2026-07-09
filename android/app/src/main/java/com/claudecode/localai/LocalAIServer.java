@@ -36,25 +36,7 @@ public class LocalAIServer {
         if (running) return;
         running = true;
 
-        new Thread(() -> {
-            try {
-                serverSocket = new ServerSocket(port);
-                Log.i(TAG, "Local AI server started on port " + port);
-
-                while (running && !serverSocket.isClosed()) {
-                    try {
-                        Socket socket = serverSocket.accept();
-                        threadPool.submit(() -> handleRequest(socket));
-                    } catch (IOException e) {
-                        if (running) {
-                            Log.e(TAG, "Error accepting connection", e);
-                        }
-                    }
-                }
-            } catch (IOException e) {
-                Log.e(TAG, "Failed to start server", e);
-            }
-        }).start();
+        new ServerThread(this).start();
     }
 
     public void stop() {
@@ -69,12 +51,17 @@ public class LocalAIServer {
         threadPool.shutdown();
     }
 
+    boolean isRunning() { return running; }
+    ServerSocket getServerSocket() { return serverSocket; }
+    void setServerSocket(ServerSocket ss) { serverSocket = ss; }
+    ExecutorService getThreadPool() { return threadPool; }
+    Context getContext() { return context; }
+
     private void handleRequest(Socket socket) {
         try {
             InputStream input = socket.getInputStream();
             OutputStream output = socket.getOutputStream();
 
-            // Read request line
             String requestLine = readLine(input);
             if (requestLine == null) {
                 socket.close();
@@ -83,7 +70,6 @@ public class LocalAIServer {
 
             Log.d(TAG, "Request: " + requestLine);
 
-            // Parse path
             String[] parts = requestLine.split(" ");
             if (parts.length < 2) {
                 sendError(output, 400, "Bad Request");
@@ -93,7 +79,6 @@ public class LocalAIServer {
 
             String path = parts[1];
 
-            // Route request
             if (path.equals("/") || path.equals("/index.html")) {
                 sendHTML(output, getIndexHTML());
             } else {
@@ -114,7 +99,7 @@ public class LocalAIServer {
         int c;
         while ((c = input.read()) != -1) {
             if (c == '\r') {
-                input.read(); // consume \n
+                input.read();
                 break;
             }
             if (c == '\n') break;
@@ -177,5 +162,49 @@ public class LocalAIServer {
                 "</div>\n" +
                 "</body>\n" +
                 "</html>";
+    }
+
+    static class ServerThread extends Thread {
+        private LocalAIServer server;
+
+        ServerThread(LocalAIServer server) {
+            this.server = server;
+        }
+
+        @Override
+        public void run() {
+            try {
+                server.setServerSocket(new ServerSocket(server.port));
+                Log.i(TAG, "Local AI server started on port " + server.port);
+
+                while (server.isRunning() && !server.getServerSocket().isClosed()) {
+                    try {
+                        Socket socket = server.getServerSocket().accept();
+                        server.getThreadPool().submit(new RequestHandler(server, socket));
+                    } catch (IOException e) {
+                        if (server.isRunning()) {
+                            Log.e(TAG, "Error accepting connection", e);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to start server", e);
+            }
+        }
+    }
+
+    static class RequestHandler implements Runnable {
+        private LocalAIServer server;
+        private Socket socket;
+
+        RequestHandler(LocalAIServer server, Socket socket) {
+            this.server = server;
+            this.socket = socket;
+        }
+
+        @Override
+        public void run() {
+            server.handleRequest(socket);
+        }
     }
 }
