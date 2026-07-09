@@ -2,11 +2,13 @@ package com.claudecode.localai;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
 
@@ -16,9 +18,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
 
-        webView = findViewById(R.id.webview);
+        // Create WebView programmatically
+        FrameLayout layout = new FrameLayout(this);
+        layout.setLayoutParams(new ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT));
+
+        webView = new WebView(this);
+        webView.setLayoutParams(new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT));
+        layout.addView(webView);
+
+        setContentView(layout);
         setupWebView();
 
         // Start local server
@@ -26,8 +39,11 @@ public class MainActivity extends Activity {
         server.start();
 
         // Load the GUI
-        webView.postDelayed(() -> {
-            webView.loadUrl("http://localhost:" + server.getPort());
+        webView.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                webView.loadUrl("http://localhost:" + server.getPort());
+            }
         }, 1000);
     }
 

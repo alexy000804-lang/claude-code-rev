@@ -1,9 +1,9 @@
 // Top-level build file
 buildscript {
     ext {
-        compile_sdk = 34
+        compile_sdk = 23
         min_sdk = 24
-        target_sdk = 34
+        target_sdk = 23
         version_code = 1
         version_name = "1.0.0"
     }
@@ -12,7 +12,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.2.0'
+        classpath 'com.android.tools.build:gradle:4.4.1'
     }
 }
 
